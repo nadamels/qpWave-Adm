@@ -136,7 +136,8 @@ if [[ $DESIGN == per_target ]]; then
 
   echo "[$(date +%T)] step 4/4  combine + plots"
   python3 -I "$PREP" combine --outdir "$OUTDIR" --targets "${DONE[@]}" --union "$OUTDIR/group_summary.tsv"
-  OUTDIR="$OUTDIR/combined" Rscript "$REPO_DIR/scripts/plot_qpadm.R"
+  OUTDIR="$OUTDIR/combined" Rscript "$REPO_DIR/scripts/plot_qpadm.R" || echo "WARNING: plots failed; the tables are complete (rerun the plot step via sbatch)"
+  python3 -I "$REPO_DIR/scripts/make_models_xlsx.py" --outdir "$OUTDIR" || echo "WARNING: Excel workbook not written"
   echo "[$(date +%T)] done. Per-target tables: $OUTDIR/by_target/<target>/   combined tables + figures: $OUTDIR/combined/"
   exit 0
 fi
@@ -189,7 +190,8 @@ fi
 
 # ---------------- 3. plots ---------------------------------------------------
 echo "[$(date +%T)] step 3/3  plots"
-Rscript "$REPO_DIR/scripts/plot_qpadm.R"
+Rscript "$REPO_DIR/scripts/plot_qpadm.R" || echo "WARNING: plots failed; the tables are complete (rerun the plot step via sbatch)"
+python3 -I "$REPO_DIR/scripts/make_models_xlsx.py" --outdir "$OUTDIR" || echo "WARNING: Excel workbook not written"
 
 echo "[$(date +%T)] done. Results: $OUTDIR"
 ls -1 "$OUTDIR"/*.tsv "$OUTDIR"/*.png 2>/dev/null

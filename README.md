@@ -105,6 +105,15 @@ Differences from the paper: no Upper Paleolithic outgroups (Ust_Ishim, Tianyuan,
 separated cleanly; Lake Baikal ESHG is replaced by modern Han; WSHG and Onge are small groups. Motala_HG is left out (a WHG + EEHG mixture; add it in `config/pop_pools_distal.tsv` to try).
 The homogeneity step is off by default here (4 fixed outgroups give it little power); use the paper-style run's homogeneity results.
 
+## Excel workbook of every model (rejected and failed ones included)
+Every run writes `<outdir>/all_qpadm_models.xlsx` (for `per_target`: in the top results folder). Sheets: `Summary` (per target: source sets screened, models run, counts by status),
+`All_models` (every target x source-set fit with p, status, a plain-language reason, named weights), `qpWave_screen` (all candidate source sets, including those dropped before qpAdm),
+`Best_by_size`, `Selected_models`, `One_source_fits`, and a `README` sheet. To build it for an existing results folder:
+```bash
+python3 scripts/make_models_xlsx.py --outdir <results dir>        # per_target: the top folder; PTHRESH=0.01 python3 ... to match the run's threshold in the 'why' column
+```
+It needs only Python (uses openpyxl if present, otherwise a built-in writer without colours or filters).
+
 ## Every target group as its own qpAdm design: `DESIGN=per_target`
 Instead of one pool / right set / source screen shared by all groups, each modern group has its own design file `config/per_target/<target>.tsv`
 (same format as the pools files, plus optional `#! KEY=VALUE` lines for PTHRESH, MAX_SOURCES, MIN_SOURCES, MIN_WEIGHT, CI_Z, ROTATE, COMPETE, COMPETE_MAX, TOP_N).
