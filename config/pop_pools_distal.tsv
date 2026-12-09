@@ -8,7 +8,7 @@
 # The paper's distal source set -> this dataset:
 #   Anatolia_N -> Anatolia_N | Ganj_Dareh_N -> Iran_N | WEHG -> WHG | EEHG -> EEHG | WSHG -> WSHG (1 genome here, 3 in the paper)
 #   AHG (Andamanese, AASI proxy) -> Onge | ESHG (Lake Baikal) -> not in the dataset; modern Han is used as the East Asian-related proxy
-#   PPN -> Levant pre-pottery Neolithic (JOR_PPNB + JOR_PPNC; the 'rel' in the PPNC label refers to I1699, which is not in the data) | Natufian -> Natufian
+#   PPN -> Levant pre-pottery Neolithic (JOR_PPNB + JOR_PPNC; the 'rel' in the PPNC label refers to I1699, which is not in the data) | Natufian -> EXCLUDED as a source (user decision); it is not used on the right either
 # Fixed outgroups: Ethiopia_4500BP -> modern Mbuti. The paper also fixes Upper Paleolithic genomes (Ust_Ishim, Tianyuan, ANE/MA1, Villabruna): they are
 #   NOT in this dataset, so this right set is weaker; Karitiana (about 40% ANE-related) and Chukchi (ANE + East Asian) are the nearest stand-ins for the ANE side.
 # Motala_HG (Scandinavian hunter-gatherers, largely WHG + EEHG) is left out: it is a mixture of two pool members and would be dropped by the qpWave screen.
@@ -37,4 +37,3 @@ Onge	pool	Onge
 East_Asia_Han	pool	Han_Chinese
 PPN	pool	JOR_PPNB
 PPN	pool	JOR_PPNC_1d.rel.I1699
-Natufian	pool	ISR_Natufian_EpiP
