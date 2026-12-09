@@ -2,10 +2,14 @@
 # ADMIXTURE K=8 mean of this group: K1 (South Asian, AASI-like) = 0.02, K6 (East Asian) = 0.02  [hypothesis generation only].
 # Rule (fixed before qpAdm was run): a candidate whose ADMIXTURE component is >= 0.03 in this group stays in the rotated SOURCE pool (Onge <- K1, Han <- K6);
 # one that is < 0.03 is moved to this group's fixed RIGHT set, where it gives outgroup leverage instead (as Han and AHG sit on the right in Narasimhan et al. 2019).
-# Candidate sources here: Anatolia_N, Iran_N, WHG, EEHG, WSHG, PPN
-# Moved to the fixed right set for this group: Onge, East_Asia_Han
+# Candidate sources here: Anatolia_N, Iran_N, WHG, EEHG, WSHG, PPN, Steppe_EMBA, Steppe_MLBA
+# Moved to the fixed right set for this group: Onge, East_Asia_Han, Natufian
 # Everything else (Anatolia_N, Iran_N, WHG, EEHG, WSHG, PPN) is kept for every group: ADMIXTURE cannot tell those apart, qpAdm decides.
-# Natufian is deliberately NOT a source in any group (user decision); it is not used on the right either.
+# Steppe_EMBA (Yamnaya) and Steppe_MLBA (incl. Srubnaya) are candidates for every group: ADMIXTURE K3 (EEHG/steppe) is >= 0.03 in all of them. They are NOT pre-Copper-Age, so
+# these designs mix distal and proximal sources; Steppe_MLBA is itself EEHG + Iran_N + Anatolia_N, so expect collinearity with those (the qpWave screen drops indistinguishable sets).
+# Natufian is NOT a source in any group (user decision). For THIS group it is a fixed RIGHT outgroup (Almarri-style asymmetry): PPN (the Levant Neolithic) is the Levantine
+# source and its close relative Natufian is on the right, so a PPN-derived stream is measured against a Natufian baseline. A close relative on the right reduces the power to
+# separate PPN from the other sources (wider SEs); compare with the plain 6-source Jewish design (delete the Natufian row below) before interpreting.
 # Per-target settings (optional):  #! KEY=VALUE   (PTHRESH MAX_SOURCES MIN_SOURCES MIN_WEIGHT CI_Z ROTATE COMPETE COMPETE_MAX TOP_N)
 #! PTHRESH=0.01
 #! CI_Z=2
@@ -23,6 +27,7 @@ Karitiana	right_base	Karitiana
 Chukchi	right_base	Chukchi
 Onge	right_base	Onge
 East_Asia_Han	right_base	Han_Chinese
+Natufian	right_base	ISR_Natufian_EpiP
 # ---------------- rotated source pool ----------------
 Anatolia_N	pool	Anatolia_N
 Anatolia_N	pool	Anatolia_Neolithic
@@ -35,3 +40,9 @@ EEHG	pool	EEHG
 WSHG	pool	WSHG
 PPN	pool	JOR_PPNB
 PPN	pool	JOR_PPNC_1d.rel.I1699
+# ---------------- steppe pastoralists ----------------
+Steppe_EMBA	pool	Western_Steppe_EMBA
+Steppe_EMBA	pool	Mereke_EBA_Yamnaya
+Steppe_EMBA	pool	SRB_Yamnaya_EBA
+Steppe_MLBA	pool	Western_Steppe_MLBA
+Steppe_MLBA	pool	Srubnaya
