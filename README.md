@@ -9,7 +9,7 @@ sbatch run_qpwave_qpadm.sh        # the whole analysis; results -> ../qpwave_qpa
 
 Run settings are environment variables (`MAX_SOURCES=4 PTHRESH=0.01 sbatch --export=ALL run_qpwave_qpadm.sh`):
 `BED_PREFIX` (default `all_anc_mod.run3`, all SNPs; `all_anc_mod.run3.LDpruned` also works), `PTHRESH` (0.05),
-`MIN_SOURCES` (2), `MAX_SOURCES` (3), `MIN_WEIGHT` (0.05), `TOP_N` (3), `WEIGHT_TOL` (0), `FORCE_F2` (0), `DESIGN` (default | narasimhan | distal | ancient_iran_distal), `TARGETS` (modern | config),
+`MIN_SOURCES` (2), `MAX_SOURCES` (3), `MIN_WEIGHT` (0.05), `TOP_N` (3), `WEIGHT_TOL` (0), `FORCE_F2` (0), `DESIGN` (default | narasimhan | distal | ancient_iran_distal | per_target), `TARGETS` (modern | config),
 `RUN_EXPLORE` (1), `CONDA_ENV`, `DATA_DIR`, `OUTDIR`.
 
 ## Pipeline
@@ -104,6 +104,22 @@ DESIGN=distal NCORES=4 MAXMEM_MB=8000 nohup bash run_qpwave_qpadm.sh > qpwave_di
 Differences from the paper: no Upper Paleolithic outgroups (Ust_Ishim, Tianyuan, ANE/MA1, Villabruna) exist in this dataset, so the right set is weaker and ANE-related ancestry cannot be
 separated cleanly; Lake Baikal ESHG is replaced by modern Han; WSHG and Onge are small groups. Motala_HG is left out (a WHG + EEHG mixture; add it in `config/pop_pools_distal.tsv` to try).
 The homogeneity step is off by default here (4 fixed outgroups give it little power); use the paper-style run's homogeneity results.
+
+## Every target group as its own qpAdm design: `DESIGN=per_target`
+Instead of one pool / right set / source screen shared by all groups, each modern group has its own design file `config/per_target/<target>.tsv`
+(same format as the pools files, plus optional `#! KEY=VALUE` lines for PTHRESH, MAX_SOURCES, MIN_SOURCES, MIN_WEIGHT, CI_Z, ROTATE, COMPETE, COMPETE_MAX, TOP_N).
+For each group the pipeline runs its **own qpWave source screen (against that group's own right set), its own qpAdm rotation and its own selection**; the between-group
+qpWave clade test is not part of this design because there is no common right set (run the default design for it).
+```bash
+DESIGN=per_target sbatch --cpus-per-task=4 --mem=24G --time=04:00:00 --export=ALL run_qpwave_qpadm.sh      # results -> qpwave_qpadm_out_per_target/
+```
+Outputs: `by_target/<target>/` (full tables + `qpadm.log` per group) and `combined/` (merged tables + `qpadm_best_models.png`). Edit a file in `config/per_target/` to change one group's design.
+- **Shipped designs.** Rule fixed before qpAdm was run, from the ADMIXTURE K=8 group means (hypothesis generation only): Onge stays a candidate source for a group only if K1 (South Asian)
+  is >= 0.03 in it, and Han only if K6 (East Asian) is >= 0.03; otherwise that population moves to the group's fixed right set as an outgroup (as AHG and Han are outgroups in the paper).
+  Result: Central Iranian and Turk keep all 9 candidates; Zoroastrian drops Han; Jewish-related and Armenian/Assyrian have 7 candidates and both Onge and Han on the right.
+- **One shared f2 extraction** (union of all designs, `maxmiss = 0`), so every group is computed on the same SNPs and the cache is built once.
+- **Caveats.** Choosing a group's pool from ADMIXTURE is a data-informed choice (a forking path); report it, and run the shared `distal` design as the sensitivity check. Per-group right sets
+  differ, so p-values and weights are not strictly comparable between groups (Narasimhan et al. report final statistics against one common set for the same reason).
 
 ## Steppe sources instead of / next to EEHG (opt-in): `config/pop_pools_distal_steppe.tsv`
 The plain distal pool has EEHG as its only EHG-related source. This variant adds `Steppe_EMBA` (Western_Steppe_EMBA, Yamnaya) and `Steppe_MLBA`

@@ -1,0 +1,37 @@
+# Per-target qpAdm design for Mod_Central_Iranian (n=46); used with DESIGN=per_target.
+# ADMIXTURE K=8 mean of this group: K1 (South Asian, AASI-like) = 0.04, K6 (East Asian) = 0.04  [hypothesis generation only].
+# Rule (fixed before qpAdm was run): a candidate whose ADMIXTURE component is >= 0.03 in this group stays in the rotated SOURCE pool (Onge <- K1, Han <- K6);
+# one that is < 0.03 is moved to this group's fixed RIGHT set, where it gives outgroup leverage instead (as Han and AHG sit on the right in Narasimhan et al. 2019).
+# Candidate sources here: Anatolia_N, Iran_N, WHG, EEHG, WSHG, Onge, East_Asia_Han, PPN, Natufian
+# Moved to the fixed right set for this group: none
+# Everything else (Anatolia_N, Iran_N, WHG, EEHG, WSHG, PPN, Natufian) is kept for every group: ADMIXTURE cannot tell those apart, qpAdm decides.
+# Per-target settings (optional):  #! KEY=VALUE   (PTHRESH MAX_SOURCES MIN_SOURCES MIN_WEIGHT CI_Z ROTATE COMPETE COMPETE_MAX TOP_N)
+#! PTHRESH=0.01
+#! CI_Z=2
+#! MAX_SOURCES=4
+#! MIN_WEIGHT=0
+#! ROTATE=1
+#
+group	role	population_label
+# ---------------- fixed RIGHT outgroups ----------------
+Mbuti	right_base	Mbuti
+Papuan	right_base	Papuan
+Papuan	right_base	PapuanHighlands
+Papuan	right_base	PapuanSepik
+Karitiana	right_base	Karitiana
+Chukchi	right_base	Chukchi
+# ---------------- rotated source pool ----------------
+Anatolia_N	pool	Anatolia_N
+Anatolia_N	pool	Anatolia_Neolithic
+Anatolia_N	pool	TUR_Marmara_Barcın_N
+Anatolia_N	pool	TUR_Marmara_Menteşe_N
+Anatolia_N	pool	TUR_Marmara_Ilıpınar_N
+Iran_N	pool	Ganj_Dareh_N
+WHG	pool	WHG
+EEHG	pool	EEHG
+WSHG	pool	WSHG
+Onge	pool	Onge
+East_Asia_Han	pool	Han_Chinese
+PPN	pool	JOR_PPNB
+PPN	pool	JOR_PPNC_1d.rel.I1699
+Natufian	pool	ISR_Natufian_EpiP

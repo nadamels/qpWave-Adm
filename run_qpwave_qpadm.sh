@@ -27,6 +27,8 @@ CONDA_ENV=${CONDA_ENV-/scratch/nme3923/conda-envs/glimpse2}   # set CONDA_ENV=""
 CONDA_ACTIVATE=${CONDA_ACTIVATE:-/share/apps/NYUAD5/miniconda/3-4.11.0/bin/activate}
 REPO_DIR=${REPO_DIR:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}}
 [[ -f $REPO_DIR/scripts/qpwave_qpadm.R ]] || REPO_DIR=$DATA_DIR/qpWave-Adm
+# DESIGN=per_target   : EVERY target group is its own qpAdm design: own source pool, own fixed right set, own qpWave source screen, own settings
+#                       (config/per_target/<target>.tsv); one shared f2 extraction so all groups use the same SNPs. Modern targets only.
 # DESIGN=default      : rotating qpAdm, p >= 0.05 (config/pop_pools.tsv)
 # DESIGN=ancient_iran_distal : the distal design with the ANCIENT Iranians (Chalcolithic, Bronze, Iron Age) as targets (config/pop_pools_ancient_iran_distal.tsv)
 # DESIGN=distal       : ancient pre-Copper-Age components (Anatolia_N, Iran_N, WHG, EEHG, WSHG, Onge, Han, PPN, Natufian) as sources, rotated between left and
@@ -48,7 +50,11 @@ case $DESIGN in
               POOLS_FILE=${POOLS_FILE:-$REPO_DIR/config/pop_pools_ancient_iran_distal.tsv}
               : "${TARGETS:=config}" "${ROTATE:=1}" "${CI_Z:=2}" "${COMPETE:=0}" "${PTHRESH:=0.01}" "${MAX_SOURCES:=4}" "${MIN_WEIGHT:=0}" "${RUN_HOMOGENEITY:=0}"
               OUTDIR=${OUTDIR:-$DATA_DIR/qpwave_qpadm_out_ancient_iran_distal} ;;
-  *) echo "ERROR: DESIGN must be 'default', 'narasimhan', 'distal' or 'ancient_iran_distal'"; exit 1 ;;
+  per_target) PER_TARGET_DIR=${PER_TARGET_DIR:-$REPO_DIR/config/per_target}
+              OUTDIR=${OUTDIR:-$DATA_DIR/qpwave_qpadm_out_per_target}
+              POOLS_FILE=$OUTDIR/union_pools.tsv          # written below: the union of the per-target designs (labelling only)
+              : "${ROTATE:=1}" "${CI_Z:=2}" "${COMPETE:=0}" "${PTHRESH:=0.01}" "${MAX_SOURCES:=4}" "${MIN_WEIGHT:=0}" "${RUN_EXPLORE:=0}" ;;
+  *) echo "ERROR: DESIGN must be 'default', 'narasimhan', 'distal', 'ancient_iran_distal' or 'per_target'"; exit 1 ;;
 esac
 TARGETS=${TARGETS:-modern}       # modern = the 68 modern Iranians in five groups; config = targets listed in POOLS_FILE (ancient Iranians)
 export ROTATE CI_Z COMPETE TARGETS
@@ -85,11 +91,55 @@ command -v python3 >/dev/null  || { echo "ERROR: python3 not found"; exit 1; }
 Rscript -e 'suppressMessages(library(admixtools))' 2>/dev/null \
   || { echo "ERROR: R package 'admixtools' (ADMIXTOOLS 2) is not installed -> run on a login node: bash setup_admixtools.sh"; exit 1; }
 
-for f in "$DATA_DIR/$BED_PREFIX".{bed,bim,fam} "$REPO_DIR/fam_meta/sample_meta.tsv" "$POOLS_FILE"; do
+for f in "$DATA_DIR/$BED_PREFIX".{bed,bim,fam} "$REPO_DIR/fam_meta/sample_meta.tsv"; do
   [[ -s $f ]] || { echo "ERROR: missing input $f"; exit 1; }
 done
+[[ $DESIGN == per_target || -s $POOLS_FILE ]] || { echo "ERROR: missing input $POOLS_FILE"; exit 1; }
 mkdir -p "$OUTDIR/plink"
 echo "[$(date +%T)] data: $DATA_DIR/$BED_PREFIX   out: $OUTDIR   cores: $NCORES   maxmem: ${MAXMEM_MB}MB"
+
+# =============================== DESIGN=per_target ===============================
+if [[ $DESIGN == per_target ]]; then
+  PREP="$REPO_DIR/scripts/per_target_prepare.py"
+  shopt -s nullglob; DFILES=("$PER_TARGET_DIR"/*.tsv); shopt -u nullglob
+  [[ ${#DFILES[@]} -gt 0 ]] || { echo "ERROR: no design files in $PER_TARGET_DIR"; exit 1; }
+  mkdir -p "$OUTDIR/per_target_designs"; cp "${DFILES[@]}" "$OUTDIR/per_target_designs/"      # provenance: the designs are frozen before qpAdm is looked at
+  { echo "date: $(date -Is)"; echo "git_commit: $(git -C "$REPO_DIR" rev-parse HEAD 2>/dev/null || echo NA)"
+    echo "DESIGN=per_target TARGETS=$TARGETS defaults: ROTATE=$ROTATE CI_Z=$CI_Z COMPETE=$COMPETE PTHRESH=$PTHRESH MAX_SOURCES=$MAX_SOURCES MIN_WEIGHT=$MIN_WEIGHT (per-file '#! KEY=VALUE' lines override)"
+    md5sum "$OUTDIR"/per_target_designs/*.tsv; } > "$OUTDIR/run_info.txt"
+
+  echo "[$(date +%T)] step 1/4  one population labelling for all designs"
+  python3 -I "$PREP" union --dir "$PER_TARGET_DIR" --out "$POOLS_FILE"
+  python3 -I "$REPO_DIR/scripts/make_pops.py" --meta "$REPO_DIR/fam_meta/sample_meta.tsv" --fam "$DATA_DIR/$BED_PREFIX.fam" \
+    --pools "$POOLS_FILE" --targets "$TARGETS" --outdir "$OUTDIR"
+  ln -sf "$DATA_DIR/$BED_PREFIX.bed" "$OUTDIR/plink/data.bed"; ln -sf "$DATA_DIR/$BED_PREFIX.bim" "$OUTDIR/plink/data.bim"
+
+  echo "[$(date +%T)] step 2/4  f2 blocks (once, for the union of all designs)"
+  F2_ONLY=1 Rscript "$REPO_DIR/scripts/qpwave_qpadm.R"
+  export F2DIR=$OUTDIR/f2_blocks
+
+  echo "[$(date +%T)] step 3/4  one qpWave screen + qpAdm per target"
+  DONE=()
+  for D in "${DFILES[@]}"; do
+    T=$(basename "$D" .tsv); TOUT=$OUTDIR/by_target/$T; mkdir -p "$TOUT"
+    python3 -I "$PREP" summary --union "$OUTDIR/group_summary.tsv" --design "$D" --target "$T" --out "$TOUT/group_summary.tsv" || { echo "WARNING: skipping $T"; continue; }
+    mapfile -t DIRS < <(python3 -I "$PREP" directives --design "$D")
+    echo "[$(date +%T)]   --- $T  (settings: ${DIRS[*]:-defaults})"
+    if ( export OUTDIR=$TOUT GROUP_SUMMARY=$TOUT/group_summary.tsv; for kv in "${DIRS[@]}"; do export "$kv"; done
+         Rscript "$REPO_DIR/scripts/qpwave_qpadm.R" ) > "$TOUT/qpadm.log" 2>&1; then
+      DONE+=("$T"); tail -n 12 "$TOUT/qpadm.log"
+    else
+      echo "WARNING: qpAdm failed for $T, see $TOUT/qpadm.log"; tail -n 5 "$TOUT/qpadm.log"
+    fi
+  done
+  [[ ${#DONE[@]} -gt 0 ]] || { echo "ERROR: no target finished"; exit 1; }
+
+  echo "[$(date +%T)] step 4/4  combine + plots"
+  python3 -I "$PREP" combine --outdir "$OUTDIR" --targets "${DONE[@]}" --union "$OUTDIR/group_summary.tsv"
+  OUTDIR="$OUTDIR/combined" Rscript "$REPO_DIR/scripts/plot_qpadm.R"
+  echo "[$(date +%T)] done. Per-target tables: $OUTDIR/by_target/<target>/   combined tables + figures: $OUTDIR/combined/"
+  exit 0
+fi
 
 # ---------------- provenance: the candidate pool is frozen BEFORE qpAdm is looked at ----------
 cp "$POOLS_FILE" "$OUTDIR/pop_pools.used.tsv"

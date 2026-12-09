@@ -14,7 +14,7 @@ rd <- function(f) read_tsv(file.path(OUTDIR, f), show_col_types = FALSE)
 sel   <- rd("qpadm_selected_models.tsv")
 order <- rd("source_order.tsv")
 gs    <- rd("group_summary.tsv")
-pairs <- rd("qpwave_targets_pairwise.tsv")
+pairs <- if (file.exists(file.path(OUTDIR, "qpwave_targets_pairwise.tsv"))) rd("qpwave_targets_pairwise.tsv") else NULL   # absent for per-target designs
 
 # ---- design tokens (validated categorical palette, light mode; fixed order, never cycled) ----
 surface <- "#fcfcfb"; ink <- "#0b0b0b"; ink2 <- "#52514e"; grid <- "#e6e5e1"; other <- c("#8f8e88", "#c4c3bd", "#62615c")   # neutral shades for sources beyond the 8 hues
@@ -96,7 +96,8 @@ p2 <- ggplot(topn, aes(x = weight, y = model, fill = source)) +
   guides(fill = guide_legend(nrow = 2)) + theme_q()
 save2(p2, "qpadm_top_models", 10, 1.2 + 1.45 * length(unique(topn$target)))
 
-# =============== 3. qpWave pairwise target heat map =================
+# =============== 3. qpWave pairwise target heat map (needs one shared right set, so not for per-target designs) =================
+if (!is.null(pairs)) {
 pw <- pairs %>% mutate(a = factor(pop1, levels = tg_order), b = factor(pop2, levels = rev(tg_order)),
                        lp = pmin(-log10(pmax(p, 1e-300)), 12))
 p3 <- ggplot(pw, aes(a, b, fill = lp)) +
@@ -109,5 +110,6 @@ p3 <- ggplot(pw, aes(a, b, fill = lp)) +
   theme_q() + theme(axis.text.x = element_text(angle = 25, hjust = 1), panel.grid.major.x = element_blank(),
                     legend.position = "right")
 save2(p3, "qpwave_targets_pairwise", 7.5, 5)
+}
 
 message("plots written to ", OUTDIR)

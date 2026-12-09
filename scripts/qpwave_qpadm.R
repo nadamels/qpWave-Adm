@@ -77,9 +77,14 @@ write_tsv(tibble(order = seq_along(pool), source = pool), file.path(OUTDIR, "sou
 # The cache is trusted ONLY if a completion marker written after a successful extract_f2() matches the current
 # population labelling (md5 of the labelled .fam + the population list). A killed/partial run, or a changed
 # pool/target definition, therefore triggers a clean recomputation instead of a "file not found" error later.
+# The cache is also reusable when it was built for a SUPERSET of this run's populations (per-target designs share one extraction;
+# maxmiss = 0 then keeps the SNPs present in every population of the union, identical for every target).
 f2_key <- c(paste(sort(all_pops), collapse = ","), unname(tools::md5sum(paste0(PLINK_PREFIX, ".fam"))))
 f2_marker <- file.path(F2DIR, ".f2_complete")
-have_f2 <- file.exists(f2_marker) && identical(readLines(f2_marker, warn = FALSE), f2_key)
+have_f2 <- file.exists(f2_marker) && {
+  mk <- readLines(f2_marker, warn = FALSE)
+  length(mk) == 2 && identical(mk[2], f2_key[2]) && all(all_pops %in% strsplit(mk[1], ",", fixed = TRUE)[[1]])
+}
 if (dir.exists(F2DIR) && !have_f2 && !FORCE_F2)
   msg("existing f2 blocks are incomplete or were built for a different population set -> recomputing")
 if (!have_f2 || FORCE_F2) {
@@ -100,15 +105,18 @@ f2 <- f2_from_precomp(F2DIR, pops = all_pops, afprod = TRUE, verbose = FALSE)
 lost <- setdiff(all_pops, dimnames(f2)[[1]])
 if (length(lost)) stop("Populations missing from f2 blocks: ", paste(lost, collapse = ", "))
 msg("f2 array: ", paste(dim(f2), collapse = " x "), "  (pops x pops x SNP blocks)")
+if (getenv("F2_ONLY", "0") == "1") { msg("F2_ONLY=1: f2 blocks are ready in ", F2DIR); quit(save = "no", status = 0) }
 
 # ------------------------------------------------ 1. qpWave among targets ----
-msg("qpWave: pairwise clade test between target groups")
 right_all <- c(right_base, pool)
-tp <- qpwave_pairs(f2, targets, right_all)
-write_tsv(tp, file.path(OUTDIR, "qpwave_targets_pairwise.tsv"))
-joint <- qpwave(f2, left = targets, right = right_all, verbose = FALSE)$rankdrop
-write_tsv(joint, file.path(OUTDIR, "qpwave_targets_joint_rank.tsv"))
-msg("qpWave (all targets jointly): rank ", paste0(joint$f4rank, " p=", signif(joint$p, 3), collapse = " | "))
+if (length(targets) >= 2) {
+  msg("qpWave: pairwise clade test between target groups")
+  tp <- qpwave_pairs(f2, targets, right_all)
+  write_tsv(tp, file.path(OUTDIR, "qpwave_targets_pairwise.tsv"))
+  joint <- qpwave(f2, left = targets, right = right_all, verbose = FALSE)$rankdrop
+  write_tsv(joint, file.path(OUTDIR, "qpwave_targets_joint_rank.tsv"))
+  msg("qpWave (all targets jointly): rank ", paste0(joint$f4rank, " p=", signif(joint$p, 3), collapse = " | "))
+} else msg("single target: the between-target qpWave is skipped (this target has its own design)")
 
 # ---------------------------------------- 2. qpWave screen of source sets ----
 combos <- unlist(lapply(seq_len(min(MAX_SOURCES, length(pool))),
