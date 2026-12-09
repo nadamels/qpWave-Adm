@@ -2,9 +2,10 @@
 # ADMIXTURE K=8 mean of this group: K1 (South Asian, AASI-like) = 0.00, K6 (East Asian) = 0.02  [hypothesis generation only].
 # Rule (fixed before qpAdm was run): a candidate whose ADMIXTURE component is >= 0.03 in this group stays in the rotated SOURCE pool (Onge <- K1, Han <- K6);
 # one that is < 0.03 is moved to this group's fixed RIGHT set, where it gives outgroup leverage instead (as Han and AHG sit on the right in Narasimhan et al. 2019).
-# Candidate sources here: Anatolia_N, Iran_N, WHG, EEHG, WSHG, PPN, Natufian
+# Candidate sources here: Anatolia_N, Iran_N, WHG, EEHG, WSHG, PPN
 # Moved to the fixed right set for this group: Onge, East_Asia_Han
-# Everything else (Anatolia_N, Iran_N, WHG, EEHG, WSHG, PPN, Natufian) is kept for every group: ADMIXTURE cannot tell those apart, qpAdm decides.
+# Everything else (Anatolia_N, Iran_N, WHG, EEHG, WSHG, PPN) is kept for every group: ADMIXTURE cannot tell those apart, qpAdm decides.
+# Natufian is deliberately NOT a source in any group (user decision); it is not used on the right either.
 # Per-target settings (optional):  #! KEY=VALUE   (PTHRESH MAX_SOURCES MIN_SOURCES MIN_WEIGHT CI_Z ROTATE COMPETE COMPETE_MAX TOP_N)
 #! PTHRESH=0.01
 #! CI_Z=2
@@ -34,4 +35,3 @@ EEHG	pool	EEHG
 WSHG	pool	WSHG
 PPN	pool	JOR_PPNB
 PPN	pool	JOR_PPNC_1d.rel.I1699
-Natufian	pool	ISR_Natufian_EpiP

@@ -116,7 +116,7 @@ DESIGN=per_target sbatch --cpus-per-task=4 --mem=24G --time=04:00:00 --export=AL
 Outputs: `by_target/<target>/` (full tables + `qpadm.log` per group) and `combined/` (merged tables + `qpadm_best_models.png`). Edit a file in `config/per_target/` to change one group's design.
 - **Shipped designs.** Rule fixed before qpAdm was run, from the ADMIXTURE K=8 group means (hypothesis generation only): Onge stays a candidate source for a group only if K1 (South Asian)
   is >= 0.03 in it, and Han only if K6 (East Asian) is >= 0.03; otherwise that population moves to the group's fixed right set as an outgroup (as AHG and Han are outgroups in the paper).
-  Result: Central Iranian and Turk keep all 9 candidates; Zoroastrian drops Han; Jewish-related and Armenian/Assyrian have 7 candidates and both Onge and Han on the right.
+  Natufian is excluded as a source in every group (and is not used as an outgroup either). Result: Central Iranian and Turk have 8 candidates; Zoroastrian 7 (Han on the right); Jewish-related and Armenian/Assyrian 6 (Onge and Han on the right).
 - **One shared f2 extraction** (union of all designs, `maxmiss = 0`), so every group is computed on the same SNPs and the cache is built once.
 - **Caveats.** Choosing a group's pool from ADMIXTURE is a data-informed choice (a forking path); report it, and run the shared `distal` design as the sensitivity check. Per-group right sets
   differ, so p-values and weights are not strictly comparable between groups (Narasimhan et al. report final statistics against one common set for the same reason).
